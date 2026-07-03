@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<!--
+  Gym Rat Family — redesign demo (cold-pitch, jeden statický soubor)
+  Místa čekající na reálné fotky/video od klienta:
+    1. Hero bento-grid — foto tréninku (např. z Břevnova)
+    2. Appka Gymify — 2–3 screenshoty appky (vstup přes QR, rezervace)
+    3. Kdo jsme — 3–4 fotky atmosféry z poboček
+    4. Naše pobočky — po jedné fotce ke každé pobočce (Břevnov, Modřany,
+       Bohnice, Hostivař, Sky Garden, Žatec)
+  Odkazy na App Store / Google Play / e-shop jsou zatím placeholdery ("#")
+  — reálné URL doplnit před ostrým nasazením.
+  Kontaktní/newsletter formulář není v zadání struktury stránky, proto
+  v tomto demu chybí; pokud bude potřeba, přidá se jako mockup s
+  event.preventDefault() a klientskou validací.
+-->
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  /* Runs before first paint: arm the entrance-hiding CSS, and pre-skip the
+     curtain on repeat visits / reduced motion so it never flashes. No-JS =
+     class never added = all content visible by default. */
+  (function () {
+    var d = document.documentElement;
+    d.classList.add('js-entrance');
+    try {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+          sessionStorage.getItem('curtainShown')) {
+        d.classList.add('curtain-skip');
+      }
+    } catch (e) {}
+  })();
+</script>
+<title>Gym Rat Family — Síť gymů v Praze | Vstup přes appku</title>
+<meta name="description" content="Bezobslužné gymy v Praze a Žatci. Žádné fronty, žádná recepce — jen appka, posilovna a rodina, co drží spolu.">
+
+<meta property="og:type" content="website">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:title" content="Gym Rat Family — Síť gymů v Praze | Vstup přes appku">
+<meta property="og:description" content="Bezobslužné gymy v Praze a Žatci. Žádné fronty, žádná recepce — jen appka, posilovna a rodina, co drží spolu.">
+<meta property="og:image" content="/og-image.jpg">
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2315161A'/%3E%3Ctext x='32' y='43' font-family='Arial,Helvetica,sans-serif' font-size='24' font-weight='700' fill='%23DFFF3D' text-anchor='middle'%3EGRF%3C/text%3E%3C/svg%3E">
+
+<link rel="preload" href="Fonts/Bebas_Neue/BebasNeue-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="Fonts/Questrial/Questrial-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+<style>
+  /* Self-hosted fonts (SIL OFL). Display = Bebas Neue, body = Questrial.
+     Both are single-weight (400) faces; heavier weights synthesize. */
+  @font-face {
+    font-family: 'Bebas Neue';
+    src: url('Fonts/Bebas_Neue/BebasNeue-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Questrial';
+    src: url('Fonts/Questrial/Questrial-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --graphite: #15161A;
+    --card-dark: #1E1F24;
+    --bone: #F4F1E8;
+    --volt: #DFFF3D;
+    --ember: #FF5A36;
+    --steel: #8B8D97;
+    --charcoal: #2A2B30;
+    --font-display: 'Bebas Neue', Impact, sans-serif;
+    --font-body: 'Questrial', -apple-system, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--charcoal);
+    background: var(--bone);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    line-height: 0.95;
+    margin: 0 0 0.5em;
+  }
+
+  h1 { font-size: clamp(48px, 6.4vw, 100px); }
+  h2 { font-size: clamp(48px, 6vw, 96px); }
+  h3 { font-size: clamp(30px, 3.3vw, 55px); }
+
+  p { margin: 0 0 1em; }
+
+  a { color: inherit; }
+
+  img { max-width: 100%; display: block; }
+
+  .container {
+    width: 100%;
+    max-width: min(94vw, 3000px);
+    margin: 0 auto;
+    padding-inline: clamp(24px, 4vw, 80px);
+  }
+
+  section { padding: 72px 0; }
+  @media (min-width: 768px) { section { padding: 112px 0; } }
+
+  .section-dark { background: var(--graphite); color: var(--bone); }
+  .section-light { background: var(--bone); color: var(--charcoal); }
+
+  .eyebrow {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--volt);
+    margin-bottom: 0.75em;
+  }
+  .section-light .eyebrow { color: #6b7d00; }
+
+  .text-volt { color: var(--volt); }
+  .text-steel { color: var(--steel); }
+
+  /* Shared gray/dark description paragraph under a section heading (not the
+     eyebrow label, not stat-card sub-labels — those stay separate) */
+  .section-description {
+    font-size: clamp(19px, 1.3vw, 22px);
+    line-height: 1.6;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 14px 28px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 1.3rem;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 150ms ease, filter 150ms ease;
+    font-family: var(--font-body);
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary { background: var(--volt); color: var(--graphite); }
+  .btn-outline {
+    background: transparent;
+    color: var(--bone);
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+  .section-light .btn-outline { color: var(--charcoal); border-color: rgba(0,0,0,0.2); }
+
+  /* Hero/header buttons: lift off the busy textured background */
+  .header-cta,
+  .hero-cta-row .btn-primary {
+    border: 1px solid rgba(0,0,0,0.15);
+    box-shadow: 0 clamp(4px, 0.5vw, 10px) clamp(18px, 2.4vw, 40px) rgba(0,0,0,0.55);
+  }
+  .hero-cta-row .btn-outline {
+    border-color: rgba(255,255,255,0.35);
+    box-shadow: 0 clamp(4px, 0.5vw, 10px) clamp(18px, 2.4vw, 40px) rgba(0,0,0,0.5);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible {
+    outline: 3px solid var(--volt);
+    outline-offset: 2px;
+  }
+
+  /* Header */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(21,22,26,0.92);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    transition: box-shadow 200ms ease, padding 200ms ease;
+  }
+  .site-header.is-scrolled {
+    box-shadow: 0 4px 24px rgba(0,0,0,0.35);
+  }
+  .header-inner {
+    padding-block: 18px;
+    padding-inline: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    transition: padding 200ms ease;
+  }
+  .site-header.is-scrolled .header-inner { padding-block: 12px; }
+
+  .logo {
+    font-family: var(--font-display);
+    font-size: 51px;
+    letter-spacing: 1.5px;
+    color: var(--bone);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 80px;
+  }
+
+  .main-nav { display: none; }
+  .main-nav ul {
+    list-style: none;
+    display: flex;
+    gap: 28px;
+    margin: 0;
+    padding: 0;
+  }
+  .main-nav a {
+    color: var(--bone);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 16px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+  .main-nav a:hover { color: var(--volt); }
+
+  .header-cta { display: none; }
+
+  .hamburger {
+    background: none;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    justify-content: center;
+    align-items: center;
+  }
+  .hamburger span {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: var(--bone);
+    transition: transform 150ms ease, opacity 150ms ease;
+  }
+  .hamburger[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .hamburger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  .mobile-nav {
+    background: var(--graphite);
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .mobile-nav[hidden] { display: none; }
+  .mobile-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 16px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mobile-nav a {
+    display: block;
+    padding: 12px 4px;
+    color: var(--bone);
+    text-decoration: none;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .mobile-nav .btn { margin-top: 12px; width: 100%; }
+
+  @media (min-width: 900px) {
+    .main-nav { display: block; }
+    .header-cta { display: inline-flex; }
+    .hamburger { display: none; }
+    .mobile-nav { display: none !important; }
+  }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block: clamp(60px, 8vh, 120px);
+  }
+  @media (min-width: 768px) {
+    .hero { flex-direction: row; }
+  }
+  .hero-inner {
+    position: relative;
+    z-index: 5;
+    width: 100%;
+  }
+  .hero-copy p { color: var(--steel); max-width: 40ch; }
+  .hero-cta-row { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 28px; }
+  .hero-cta-row .btn {
+    font-size: clamp(20px, 1.3vw, 24px);
+    padding: clamp(16px, 1.1vw, 20px) clamp(28px, 2vw, 36px);
+  }
+
+  /* Hero texture: grunge background photo (unchanged) */
+  .hero-texture {
+    position: absolute;
+    inset: 0;
+    width: 150%;
+    height: 120%;
+    object-fit: cover;
+    object-position: center;
+    z-index: 0;
+    pointer-events: none;
+    will-change: transform;
+    transform: translate3d(0, 0, 0) scale(1.15);
+    filter: brightness(0.7);
+  }
+
+  /* Hero photo: stacked above the text on mobile, full-bleed on the right at 768px+.
+     position:relative (not static) so its own ::after gradient still positions
+     against this box instead of escaping to the outer .hero. */
+  .hero-photo-card {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+  .hero-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    filter: brightness(0.92) contrast(1.05);
+  }
+  .hero-photo-card .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.2s ease-in-out;
+  }
+  .hero-photo-card .slide.is-active {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-photo-card .slide { transition: none; }
+  }
+  .hero-photo-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 60%, rgba(21,22,26,0.55) 100%);
+    pointer-events: none;
+  }
+  @media (min-width: 768px) {
+    .hero-copy { max-width: min(36vw, 560px); }
+    .hero-photo-card {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 55%;
+      aspect-ratio: auto;
+      height: auto;
+      margin-bottom: 0;
+      z-index: 1;
+      /* Only the left edge is unclipped by .hero's overflow:hidden (top/right/
+         bottom are flush against the section) — so that's the only side a
+         shadow can read on. Light seam keeps the edge defined once the
+         shadow itself has faded out. */
+      box-shadow: -24px 0 60px rgba(0, 0, 0, 0.75);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    /* Header sits directly on the photo now (no card gap) — darken the top
+       strip so nav links / "Stáhnout appku" stay readable regardless of
+       what the photo looks like underneath. */
+    .hero-top-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: linear-gradient(180deg, rgba(21,22,26,0.65) 0%, transparent 22%);
+      pointer-events: none;
+    }
+  }
+
+  .hero-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
+    pointer-events: none;
+  }
+  .hero-text-glow {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    /* Percentage stops scale with .hero's own box, but .hero grows much wider
+       than tall as viewport widens, so this ellipse's falloff stretches thin
+       by the time it reaches the photo/text boundary on very wide screens.
+       0.7 alpha was still too subtle to register visually (confirmed via
+       hard visual test) — pushed higher and pulled the falloff in tighter
+       so the dark blend has real, visible presence at every width. */
+    background: radial-gradient(ellipse at left center, rgba(21,22,26,0.88) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  /* Hero stat badges: small pills between the headline and the paragraph */
+  .hero-stat-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0 24px;
+  }
+  .stat-badge {
+    background: #0D0E11;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 11px;
+    padding: 20px 30px;
+    box-shadow: 0 clamp(4px, 0.5vw, 10px) clamp(18px, 2.4vw, 40px) rgba(0,0,0,0.55);
+  }
+  .stat-badge .stat-number {
+    display: block;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 66px;
+    color: var(--volt);
+    line-height: 1.1;
+  }
+  .stat-badge .stat-label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--bone);
+  }
+
+  /* Reveal-on-scroll */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 500ms ease, transform 500ms ease;
+  }
+  .reveal.is-visible { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+
+  /* Appka section */
+  .app-grid {
+    display: grid;
+    gap: 32px;
+  }
+  @media (min-width: 900px) {
+    .app-grid { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
+  }
+  .app-screens {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .app-screen {
+    aspect-ratio: 9 / 16;
+    border-radius: 8px;
+    background: var(--card-dark);
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--steel);
+    font-size: 0.75rem;
+    padding: 10px;
+  }
+  .store-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .store-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.25);
+    color: var(--bone);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .store-badge:hover { border-color: var(--volt); color: var(--volt); }
+
+  /* Kdo jsme */
+  #about {
+    position: relative;
+    overflow: hidden;
+    background-image: radial-gradient(rgba(42,43,48,0.04) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .about-grid {
+    display: grid;
+    gap: 32px;
+  }
+  @media (min-width: 900px) {
+    .about-grid { grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  }
+  .about-copy { position: relative; z-index: 1; }
+  /* readability scrim: soft bone-white pad behind the text column so the
+     copy stays clean no matter where the dumbbell prop sits */
+  .about-copy::before {
+    content: '';
+    position: absolute;
+    inset: -24px -32px;
+    background: radial-gradient(ellipse at left center, #F4F1E8 55%, rgba(244,241,232,0) 100%);
+    z-index: -1;
+  }
+  .about-copy p { color: var(--charcoal); max-width: 52ch; }
+  .about-blob {
+    position: absolute;
+    top: 100%;
+    left: -60px;
+    margin-top: -140px;
+    width: 500px;
+    height: 500px;
+    max-width: 90vw;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(223, 255, 61, 0.18) 0%, rgba(223, 255, 61, 0) 70%);
+    filter: blur(80px);
+    z-index: -1;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .about-blob { animation: aboutBlobDrift 10s ease-in-out infinite alternate; }
+  }
+  @keyframes aboutBlobDrift {
+    0%   { transform: translate(0, 0); }
+    50%  { transform: translate(35px, -25px); }
+    100% { transform: translate(-30px, 20px); }
+  }
+  .about-photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .about-photo {
+    aspect-ratio: 4 / 5;
+    border-radius: 8px;
+    background: #e4e0d3;
+    border: 1px solid rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 12px;
+    font-size: 0.8rem;
+    color: #6b6d63;
+  }
+
+  /* Kdo jsme: on wide screens, replace the 2x2 photo grid with a 2-up carousel
+     so the photo column stops towering over the shorter text column */
+  .about-photos-carousel { display: none; }
+  @media (min-width: 1024px) {
+    .about-photos { display: none; }
+    .about-photos-carousel { display: block; }
+  }
+  .photo-carousel-track {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+  }
+  .photo-carousel-track.is-fading {
+    opacity: 0;
+    transform: translateX(var(--carousel-shift, 12px));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .photo-carousel-track { transition: none; }
+  }
+  .carousel-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .carousel-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(0,0,0,0.2);
+    background: transparent;
+    color: var(--charcoal);
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease;
+  }
+  .carousel-arrow:hover { border-color: var(--charcoal); }
+  .carousel-arrow svg { width: 18px; height: 18px; }
+  .carousel-dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .carousel-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--steel);
+    cursor: pointer;
+  }
+  .carousel-dot[aria-current="true"] { background: var(--volt); }
+
+  .eshop-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--volt);
+    text-underline-offset: 4px;
+  }
+
+  /* Pricing */
+  .pricing-grid {
+    display: grid;
+    gap: 24px;
+  }
+  @media (min-width: 900px) {
+    .pricing-grid { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+  }
+  .price-card {
+    background: var(--charcoal);
+    color: var(--bone);
+    border-radius: 8px;
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .price-card.is-featured {
+    border: 2px solid var(--volt);
+    transform: translateY(0);
+  }
+  @media (min-width: 900px) {
+    .price-card.is-featured { transform: translateY(-12px); }
+  }
+  .price-badge {
+    align-self: flex-start;
+    background: var(--volt);
+    color: var(--graphite);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+  .price-card .price-value {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    color: var(--volt);
+  }
+  .price-card p { color: var(--steel); font-size: 0.95rem; margin-bottom: 0; }
+  .pricing-footnote { text-align: center; margin-top: 32px; }
+  .pricing-footnote a { font-weight: 700; text-decoration: underline; }
+
+  /* Branches */
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--bone);
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+  }
+  .filter-btn:hover { border-color: var(--volt); }
+  .filter-btn[aria-pressed="true"] {
+    background: var(--volt);
+    color: var(--graphite);
+    border-color: var(--volt);
+  }
+
+  .branches-grid {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 640px) {
+    .branches-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (min-width: 1024px) {
+    .branches-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .branch-card {
+    background: var(--card-dark);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 200ms ease, filter 200ms ease;
+    position: relative;
+  }
+  .branch-card:hover { transform: translateY(-4px); filter: brightness(1.06); }
+  .branch-card.is-hidden { display: none; }
+  .branch-photo {
+    aspect-ratio: 4 / 3;
+    background: linear-gradient(135deg, #2a2c33, #1a1b20);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--steel);
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 16px;
+  }
+  /* cards with a real photo: drop the placeholder padding so the image
+     fills the 4/3 box edge to edge */
+  .branch-photo--img { padding: 0; }
+  .branch-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    /* same dark-theme treatment as the hero slides, for consistency */
+    filter: brightness(0.85) contrast(1.08) saturate(0.9);
+  }
+  .branch-body { padding: 20px; }
+  .branch-body h3 { margin-bottom: 0.4em; }
+  .branch-body p { color: var(--steel); font-size: 0.95rem; margin-bottom: 0; }
+  .branch-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: var(--ember);
+    color: var(--bone);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    z-index: 1;
+  }
+
+  /* Final CTA */
+  .cta-section { text-align: center; }
+  .cta-section .container { max-width: min(94vw, 720px); }
+  .cta-section p { color: var(--steel); }
+
+  /* Footer */
+  .site-footer {
+    background: var(--graphite);
+    color: var(--steel);
+    padding: 64px 0 32px;
+  }
+  .footer-grid {
+    display: grid;
+    gap: 40px;
+    margin-bottom: 40px;
+  }
+  @media (min-width: 768px) {
+    .footer-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .footer-grid h3 {
+    color: var(--bone);
+    font-size: 1.1rem;
+    margin-bottom: 1em;
+  }
+  .footer-grid ul { list-style: none; margin: 0; padding: 0; }
+  .footer-grid li { margin-bottom: 10px; }
+  .footer-grid a { color: var(--steel); text-decoration: none; }
+  .footer-grid a:hover { color: var(--volt); }
+  .footer-bottom {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    justify-content: space-between;
+    font-size: 0.85rem;
+  }
+  .footer-legal { display: flex; gap: 20px; flex-wrap: wrap; }
+  .footer-legal a { text-decoration: underline; }
+  .footer-legal button.link-like {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--steel);
+    text-decoration: underline;
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .footer-legal button.link-like:hover { color: var(--volt); }
+
+  /* Cookie consent */
+  .cookie-banner {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: 640px;
+    margin: 0 auto;
+    background: var(--card-dark);
+    color: var(--bone);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 20px 22px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    z-index: 200;
+  }
+  .cookie-banner[hidden] { display: none; }
+  .cookie-banner p { font-size: 0.9rem; color: var(--steel); margin-bottom: 16px; }
+  .cookie-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cookie-actions .btn { padding: 10px 20px; font-size: 0.85rem; }
+
+  /* ===== Site entrance: brand curtain ===== */
+  .site-curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #15161A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(0);
+    transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  .site-curtain.is-done {
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
+  .site-curtain[hidden] { display: none; }
+  /* Head script adds .curtain-skip to <html> before first paint on repeat
+     visits / reduced motion, so the curtain never flashes. */
+  .curtain-skip .site-curtain { display: none; }
+  .curtain-logo {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 4vw, 56px);
+    color: #DFFF3D;
+    letter-spacing: 0.06em;
+    opacity: 0;
+    animation: curtainLogoIn 0.4s ease-out 0.1s forwards;
+  }
+  @keyframes curtainLogoIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== Orchestrated hero reveal =====
+     Elements are hidden ONLY when <html> carries .js-entrance (added by the
+     head script). No JS -> class absent -> everything visible by default.
+     Wrapped in prefers-reduced-motion:no-preference so reduced motion also
+     leaves everything visible/instant. */
+  @media (prefers-reduced-motion: no-preference) {
+    /* Only the TEXT staggers. The hero photo (.hero-photo-card) is the LCP
+       element and is deliberately NOT hidden: it paints immediately beneath
+       the opaque curtain so measured LCP isn't pushed back by the intro. The
+       curtain sliding away is itself the photo's "reveal". */
+    .js-entrance .hero-copy > * {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    .js-entrance.entrance-ready .hero-copy > * {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+    }
+    .js-entrance.entrance-ready .hero-copy > *:nth-child(1) { transition-delay: 0.05s; }
+    .js-entrance.entrance-ready .hero-copy > *:nth-child(2) { transition-delay: 0.15s; }
+    .js-entrance.entrance-ready .hero-copy > *:nth-child(3) { transition-delay: 0.25s; }
+    .js-entrance.entrance-ready .hero-copy > *:nth-child(4) { transition-delay: 0.35s; }
+  }
+
+  /* ===== Soft light->dark section fade ===== */
+  .section-fade {
+    position: relative;
+    z-index: 2;
+    height: clamp(100px, 12vw, 180px);
+    margin-top: calc(-1 * clamp(100px, 12vw, 180px));
+    /* linear does the base blend; offset radial adds an organic, smoky,
+       slightly-left-weighted edge rather than a dead-straight line */
+    background:
+      radial-gradient(130% 90% at 32% 100%, #15161A 28%, transparent 68%),
+      linear-gradient(180deg, transparent 0%, #15161A 85%);
+    pointer-events: none;
+  }
+
+  /* ===== Floating contour lines (Ceník) ===== */
+  #pricing { position: relative; overflow: hidden; }
+  #pricing > .container { position: relative; z-index: 1; }
+  .floating-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 80%;
+    z-index: 0;
+    pointer-events: none;
+    transform: scale(1.5);
+    transform-origin: center;
+    object-fit: cover;
+  }
+  .floating-lines path {
+    fill: none;
+    stroke: rgba(244, 241, 232, 0.25);
+    stroke-width: 1.5;
+    filter: drop-shadow(0px 0px 4px #DFFF3D) 
+            drop-shadow(0px 0px 12px rgba(223, 255, 61, 0.6));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .floating-lines path:nth-child(1) { animation: lineDriftA 42s ease-in-out infinite; }
+    .floating-lines path:nth-child(2) { animation: lineDriftB 50s ease-in-out infinite; }
+    .floating-lines path:nth-child(3) { animation: lineDriftA 38s ease-in-out infinite; }
+  }
+  @keyframes lineDriftA {
+    0%, 100% { transform: translateX(-40px); }
+    50%      { transform: translateX(40px); }
+  }
+  @keyframes lineDriftB {
+    0%, 100% { transform: translateX(40px); }
+    50%      { transform: translateX(-40px); }
+  }
+
+  /* ===== Divider between adjacent dark sections ===== */
+  .section-divider {
+    border: none;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(244,241,232,0.14) 15%, rgba(244,241,232,0.14) 85%, transparent);
+    margin: 0;
+  }
+
+  /* ===== Decorative props (key / dumbbell) ===== */
+  #app { position: relative; overflow: hidden; }
+  #app > .container { position: relative; z-index: 1; }
+  #about > .container { position: relative; z-index: 1; }
+  .section-prop {
+    /* shared defaults — override per prop below, not here */
+    --prop-angle: 65deg;
+    --prop-x: -35%;      /* how far it hides past the left edge */
+    --prop-top: 20%;     /* vertical position within the section */
+    --prop-width: clamp(540px, 60vw, 1020px);
+
+    position: absolute;
+    left: 0;
+    top: var(--prop-top);
+    transform: translate(var(--prop-x), -50%) rotate(var(--prop-angle));
+    width: var(--prop-width);
+    height: auto;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  /* === Per-prop tuning knobs ===
+     Edit angle / edge offset / vertical position / width here — each prop
+     is independent; the float animation picks these up automatically. */
+  .prop-key {
+    --prop-angle: 55deg;
+    --prop-top: 20%;
+    --prop-x: -35%;
+    --prop-width: clamp(640px, 70vw, 1120px);
+  }
+  .prop-gn {
+    --prop-angle: 95deg;
+    --prop-top: 35%;   /* below the heading zone, behind paragraph/whitespace */
+    --prop-x: -48%;    /* tucked further past the left edge */
+    --prop-width: clamp(520px, 52vw, 860px);
+    opacity: 0.85;     /* any remaining overlap stays quiet under the text */
+  }
+  /* on the bone-white #about, give the prop a soft shadow so it doesn't
+     dissolve into the light background */
+  .section-prop--light { filter: drop-shadow(0 8px 24px rgba(0,0,0,0.18)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .section-prop { animation: propFloat 9s ease-in-out infinite; }
+    /* Composed from the same variables, so one keyframes block serves every
+       prop with its own values (custom properties resolve per-element) and
+       tuning --prop-angle etc. shows up even mid-animation. The 2deg dip
+       preserves the original rotation wobble. */
+    @keyframes propFloat {
+      0%, 100% { transform: translate(var(--prop-x), -50%) rotate(var(--prop-angle)); }
+      50%      { transform: translate(var(--prop-x), calc(-50% - 10px)) rotate(calc(var(--prop-angle) - 2deg)); }
+    }
+  }
+  /* rotated prop eating the left edge crowds text on phones — hide it */
+  @media (max-width: 767px) {
+    .section-prop { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="site-curtain" id="siteCurtain" aria-hidden="true">
+  <span class="curtain-logo">GYM RAT FAMILY</span>
+</div>
+
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <a href="#hero" class="logo">GYM RAT FAMILY</a>
+    <div class="header-right">
+      <nav class="main-nav" aria-label="Hlavní navigace">
+        <ul>
+          <li><a href="#branches">Pobočky</a></li>
+          <li><a href="#pricing">Ceník</a></li>
+          <li><a href="#about">O nás</a></li>
+          <li><a href="#blog">Blog</a></li>
+        </ul>
+      </nav>
+      <a href="#app" class="btn btn-primary header-cta">Stáhnout appku</a>
+    </div>
+    <button type="button" class="hamburger" id="hamburgerBtn" aria-expanded="false" aria-controls="mobileNav" aria-label="Otevřít menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobilní navigace" hidden>
+    <ul>
+      <li><a href="#branches">Pobočky</a></li>
+      <li><a href="#pricing">Ceník</a></li>
+      <li><a href="#about">O nás</a></li>
+      <li><a href="#blog">Blog</a></li>
+      <li><a href="#app" class="btn btn-primary">Stáhnout appku</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+
+  <section class="hero section-dark" id="hero">
+    <img
+      src="photo/textureHero.png"
+      alt=""
+      aria-hidden="true"
+      fetchpriority="high"
+      class="hero-texture"
+    />
+    <div class="hero-photo-card">
+      <img class="hero-photo slide is-active" src="photo/photoPB/Bohnice.webp" alt="Gym Rat Family Bohnice — mural a silová zóna" fetchpriority="high" />
+      <img class="hero-photo slide" src="photo/photoGymBr.webp" alt="Gym Rat Family Břevnov — silový trénink a stroje" loading="lazy" />
+      <img class="hero-photo slide" src="photo/photoPB/modrany.webp" alt="Gym Rat Family Modřany — stroje na hrudník" loading="lazy" />
+      <img class="hero-photo slide" src="photo/photoPB/zatec.webp" alt="Gym Rat Family Žatec — hlavní sál" loading="lazy" />
+      <img class="hero-photo slide" src="photo/photoPB/hostivar.webp" alt="Gym Rat Family Hostivař — deadlift platforma" loading="lazy" />
+      <img class="hero-photo slide" src="photo/photoPB/brevnov.webp" alt="Gym Rat Family Břevnov — činky" loading="lazy" />
+    </div>
+    <div class="hero-vignette" aria-hidden="true"></div>
+    <div class="hero-top-scrim" aria-hidden="true"></div>
+    <div class="hero-text-glow" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <h1>Nejsme jen gym.<br><span class="text-volt">Jsme rodina.</span></h1>
+        <div class="hero-stat-badges">
+          <div class="stat-badge">
+            <span class="stat-number" data-count-to="1500">0</span>
+            <span class="stat-label">aktivních členů</span>
+          </div>
+          <div class="stat-badge">
+            <span class="stat-number">5:00–00:00</span>
+            <span class="stat-label">bez front, bez recepce</span>
+          </div>
+        </div>
+        <p class="section-description">Bez recepce, bez front, bez závazků. Odemkni appkou Gymify a makej,
+          kdy se ti zlíbí — od páté ráno do půlnoci.</p>
+        <div class="hero-cta-row">
+          <a href="#pricing" class="btn btn-primary">První vstup za 50 Kč</a>
+          <a href="#app" class="btn btn-outline">Jak funguje appka</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <section class="section-dark" id="app">
+    <img src="photo/Key.webp" alt="" aria-hidden="true" class="section-prop prop-key" />
+    <div class="container app-grid">
+      <div class="reveal">
+        <span class="eyebrow">Appka Gymify</span>
+        <h2>Klíč od gymu máš v kapse</h2>
+        <p class="text-steel section-description" style="max-width:48ch;">Žádné kartičky, žádné čekání na recepci. Naskenuješ QR
+          kód appkou Gymify, dveře se odemknou a jde se makat. Funguje to
+          stejně ve všech pobočkách, sedm dní v týdnu.</p>
+        <div class="store-badges">
+          <a href="#" class="store-badge" target="_blank" rel="noopener noreferrer" aria-label="Stáhnout appku Gymify na App Store (odkaz bude doplněn)">
+            <span aria-hidden="true"></span> App Store
+          </a>
+          <a href="#" class="store-badge" target="_blank" rel="noopener noreferrer" aria-label="Stáhnout appku Gymify na Google Play (odkaz bude doplněn)">
+            <span aria-hidden="true">▶</span> Google Play
+          </a>
+        </div>
+      </div>
+      <div class="app-screens reveal">
+        <div class="app-screen" role="img" aria-label="Screenshot appky Gymify: obrazovka vstupu přes QR kód">Screenshot appky: vstup přes QR</div>
+        <div class="app-screen" role="img" aria-label="Screenshot appky Gymify: rezervace lekce jógy">Screenshot appky: rezervace lekce</div>
+        <div class="app-screen" role="img" aria-label="Screenshot appky Gymify: přehled docházky a permanentky">Screenshot appky: přehled permanentky</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-light" id="about">
+    <img src="photo/gn.webp" alt="" aria-hidden="true" class="section-prop section-prop--light prop-gn" />
+    <div class="container about-grid">
+      <div class="about-copy reveal">
+        <div class="about-blob" aria-hidden="true"></div>
+        <span class="eyebrow">Kdo jsme</span>
+        <h2>Rodina, co drží gauge i ráno v pondělí</h2>
+        <p class="section-description">Gym Rat Family vzniká z jednoduché myšlenky — cvičení nemá být o
+          frontách u recepce ani o smlouvách na roky. Je to o partě lidí,
+          co se potkávají v tělocvičně, protože chtějí, ne protože musí.
+          Naše pobočky jsou otevřené prakticky pořád a fungují bez obsluhy,
+          ale rodina kolem nich je pořád živá — na tréninku, na appce i
+          v komunitě.</p>
+        <p class="section-description">Kromě tréninku máme i vlastní <a href="#" class="eshop-link" target="_blank" rel="noopener noreferrer">e-shop s merchem</a>
+          — trička, mikiny a doplňky pro ty, co chtějí nosit rodinu na
+          triku i mimo gym.</p>
+      </div>
+      <div class="about-photos reveal">
+        <div class="about-photo" role="img" aria-label="Foto: atmosféra tréninku, klienti u strojů">Foto: atmosféra na tréninku</div>
+        <div class="about-photo" role="img" aria-label="Foto: skupina členů po tréninku">Foto: parta po tréninku</div>
+        <div class="about-photo" role="img" aria-label="Foto: detail posilovacích strojů">Foto: detail vybavení</div>
+        <div class="about-photo" role="img" aria-label="Foto: člen gymu s appkou Gymify u vstupu">Foto: vstup přes appku</div>
+      </div>
+      <div class="about-photos-carousel reveal" id="aboutPhotoCarousel">
+        <div class="photo-carousel" role="group" aria-roledescription="carousel" aria-label="Fotky atmosféry Gym Rat Family">
+          <div class="photo-carousel-track" id="photoCarouselTrack" aria-live="polite"></div>
+          <div class="carousel-controls">
+            <button type="button" class="carousel-arrow" id="carouselPrevBtn" aria-label="Předchozí fotky">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="carousel-dots" id="carouselDots"></div>
+            <button type="button" class="carousel-arrow" id="carouselNextBtn" aria-label="Další fotky">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-fade" aria-hidden="true"></div>
+
+  <section class="section-dark" id="pricing">
+    <svg class="floating-lines" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-100,420 C300,320 700,520 1540,380" />
+      <path d="M-100,180 C400,120 900,260 1540,150" />
+      <path d="M-100,540 C500,480 800,600 1540,520" />
+    </svg>
+    <div class="container">
+      <span class="eyebrow">Ceník</span>
+      <h2>Vyber si, jak chceš makat</h2>
+      <div class="pricing-grid" style="margin-top:40px;">
+        <div class="price-card reveal">
+          <h3>První vstup</h3>
+          <span class="price-value">50 Kč</span>
+          <p>Vyzkoušej jakoukoliv pobočku na jeden trénink bez závazků a
+            uvidíš, jestli si sedneme.</p>
+        </div>
+        <div class="price-card is-featured reveal">
+          <span class="price-badge">Doporučujeme</span>
+          <h3>Vstupové permanentky</h3>
+          <span class="price-value">balíčky vstupů</span>
+          <p>Kupuješ si jen tolik vstupů, kolik reálně využiješ — bez
+            měsíčního tlaku a bez výmluv, že "to nestihneš".</p>
+        </div>
+        <div class="price-card reveal">
+          <h3>Časové permanentky</h3>
+          <span class="price-value">měsíc / rok</span>
+          <p>Pro ty, co makají pravidelně. Neomezený vstup do vybraných
+            poboček po celou dobu platnosti.</p>
+        </div>
+      </div>
+      <p class="pricing-footnote"><a href="#">Zobrazit plný ceník →</a></p>
+    </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <section class="section-dark" id="branches">
+    <div class="container">
+      <span class="eyebrow">Naše pobočky</span>
+      <h2>Praha i Žatec, jedna rodina</h2>
+      <div class="filter-row" role="group" aria-label="Filtrovat pobočky podle typu tréninku" style="margin-top:32px;">
+        <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">Vše</button>
+        <button type="button" class="filter-btn" data-filter="strength" aria-pressed="false">Silový trénink</button>
+        <button type="button" class="filter-btn" data-filter="cardio" aria-pressed="false">Kardio</button>
+        <button type="button" class="filter-btn" data-filter="yoga" aria-pressed="false">Jóga</button>
+      </div>
+      <div class="branches-grid" id="branchesGrid">
+        <article class="branch-card reveal" data-categories="strength">
+          <div class="branch-photo branch-photo--img">
+            <img src="photo/photoPB/brevnov.webp" alt="Gym Rat Family Břevnov — interiér pobočky s činkami" loading="lazy" class="branch-img" />
+          </div>
+          <div class="branch-body">
+            <h3>Břevnov</h3>
+            <p>Naše první parta — tady to všechno začalo. Plný stack strojů
+              a lidi, co si pamatují tvůj max na benči.</p>
+          </div>
+        </article>
+        <article class="branch-card reveal" data-categories="strength cardio">
+          <div class="branch-photo branch-photo--img">
+            <img src="photo/photoPB/modrany.webp" alt="Gym Rat Family Modřany — stroje na hrudník" loading="lazy" class="branch-img" />
+          </div>
+          <div class="branch-body">
+            <h3>Modřany</h3>
+            <p>Rodina se rozrostla na jih. Prostorná posilovna s kardio
+              zónou pro dny, kdy chceš hlavně vypnout hlavu.</p>
+          </div>
+        </article>
+        <article class="branch-card reveal" data-categories="cardio">
+          <div class="branch-photo branch-photo--img">
+            <img src="photo/photoPB/Bohnice.webp" alt="Gym Rat Family Bohnice — silová zóna s nástěnnou malbou" loading="lazy" class="branch-img" />
+          </div>
+          <div class="branch-body">
+            <h3>Bohnice</h3>
+            <p>Sídliště má svůj gym. Kompaktní, funkční, otevřeno i v době,
+              kdy ostatní ještě spí.</p>
+          </div>
+        </article>
+        <article class="branch-card reveal" data-categories="strength">
+          <div class="branch-photo branch-photo--img">
+            <img src="photo/photoPB/hostivar.webp" alt="Gym Rat Family Hostivař — deadlift platforma" loading="lazy" class="branch-img" />
+          </div>
+          <div class="branch-body">
+            <h3>Hostivař</h3>
+            <p>Klasika bez kudrlinek. Železo, činky, žádné vycpávky —
+              přesně tak, jak to má být.</p>
+          </div>
+        </article>
+        <article class="branch-card reveal" data-categories="yoga">
+          <div class="branch-photo" role="img" aria-label="Foto: střešní studio Sky Garden">Foto: Sky Garden</div>
+          <div class="branch-body">
+            <h3>Sky Garden</h3>
+            <p>Jóga s výhledem na Prahu, ne na zeď posilovny. Ranní pozdrav
+              slunci tu bereme doslova — na střeše, pod otevřeným nebem.</p>
+          </div>
+        </article>
+        <article class="branch-card reveal" data-categories="strength cardio yoga">
+          <span class="branch-badge">Nově</span>
+          <div class="branch-photo branch-photo--img">
+            <img src="photo/photoPB/zatec.webp" alt="Gym Rat Family Žatec — hlavní sál" loading="lazy" class="branch-img" />
+          </div>
+          <div class="branch-body">
+            <h3>Žatec</h3>
+            <p>Nejmladší člen rodiny: 400 m² a tři zóny pod jednou střechou.
+              Žatec si zasloužil víc než jednu posilovnu — tak má rovnou tři.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <section class="section-dark cta-section" id="cta">
+    <div class="container">
+      <h2>Nečekej na pondělí</h2>
+      <p class="section-description">Každý rep, co uděláš dnes, má větší cenu než deset, co si naplánuješ
+        na příště. Výmluvy nebudují svaly — a rodina na tebe čeká už teď.</p>
+      <a href="#pricing" class="btn btn-primary">Začít makat</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h3>Menu</h3>
+        <ul>
+          <li><a href="#branches">Pobočky</a></li>
+          <li><a href="#pricing">Ceník</a></li>
+          <li><a href="#about">O nás</a></li>
+          <li><a href="#blog">Blog</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Kontakty</h3>
+        <ul>
+          <li><a href="tel:+420000000000">+420 000 000 000</a></li>
+          <li><a href="mailto:info@gymratfamily.cz">info@gymratfamily.cz</a></li>
+          <li>Recepce (centrála): po–pá 7:00–17:00</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Gym Rat Family</h3>
+        <p>Bezobslužné gymy v Praze a Žatci. Nejsme jen gym. Jsme rodina.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span id="year"></span> Gym Rat Family. Všechna práva vyhrazena.</span>
+      <span class="footer-legal">
+        <a href="/cookies.html">Cookies Policy</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <button type="button" class="link-like" id="cookieSettingsBtn">Nastavení cookies</button>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<div class="cookie-banner" id="cookieBanner" role="dialog" aria-modal="false" aria-labelledby="cookieBannerTitle" hidden>
+  <p id="cookieBannerTitle">Používáme cookies, abychom mohli tenhle web postupně zlepšovat.
+    Analytické skripty zatím nejsou aktivní — jakmile budou, spustí se
+    jen s tvým souhlasem.</p>
+  <div class="cookie-actions">
+    <button type="button" class="btn btn-primary" id="cookieAcceptBtn">Přijmout vše</button>
+    <button type="button" class="btn btn-outline" id="cookieDeclineBtn">Odmítnout</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.getElementById('year').textContent = String(new Date().getFullYear());
+
+  /* ===== Entrance orchestration =====
+     entrance-ready is added to <html> when the intro finishes (curtain slide,
+     or immediately for repeat visits / reduced motion). Anything that must
+     start "as the hero appears" registers via onEntrance(). */
+  var docEl = document.documentElement;
+  var entranceFired = false;
+  var entranceCallbacks = [];
+  function fireEntrance() {
+    if (entranceFired) return;
+    entranceFired = true;
+    docEl.classList.add('entrance-ready');
+    for (var i = 0; i < entranceCallbacks.length; i++) entranceCallbacks[i]();
+    entranceCallbacks.length = 0;
+  }
+  function onEntrance(cb) {
+    if (entranceFired) cb();
+    else entranceCallbacks.push(cb);
+  }
+
+  /* ===== Brand curtain ===== */
+  var curtain = document.getElementById('siteCurtain');
+  var curtainSkipped = docEl.classList.contains('curtain-skip'); // set pre-paint by head script
+  if (prefersReducedMotion || curtainSkipped) {
+    /* No intro: drop the curtain immediately, reveal hero right away. */
+    if (curtain) curtain.remove();
+    fireEntrance();
+  } else {
+    /* First visit: play the curtain once, then reveal. */
+    try { sessionStorage.setItem('curtainShown', '1'); } catch (e) {}
+    var curtainDismissed = false;
+    var dismissCurtain = function () {
+      if (curtainDismissed) return;
+      curtainDismissed = true;
+      fireEntrance(); // start hero cascade as the curtain begins leaving
+      if (!curtain) return;
+      curtain.classList.add('is-done');
+      var removeCurtain = function () { if (curtain) curtain.remove(); };
+      curtain.addEventListener('transitionend', removeCurtain, { once: true });
+      /* belt-and-suspenders: remove even if transitionend never fires */
+      window.setTimeout(removeCurtain, 900);
+    };
+    window.addEventListener('load', function () {
+      window.setTimeout(dismissCurtain, 500);
+    });
+    /* Failsafe: never let a slow load event strand the curtain (2.5s absolute) */
+    window.setTimeout(dismissCurtain, 2500);
+  }
+
+  /* Hero texture parallax (disabled for prefers-reduced-motion) */
+  var heroTexture = document.querySelector('.hero-texture');
+  var heroSection = document.getElementById('hero');
+  if (!prefersReducedMotion && heroTexture && heroSection) {
+    var parallaxTicking = false;
+    var updateParallax = function () {
+      var rect = heroSection.getBoundingClientRect();
+      var offset = rect.top * 0.3;
+      heroTexture.style.transform = 'translate3d(0, ' + offset + 'px, 0) scale(1.15)';
+      parallaxTicking = false;
+    };
+    window.addEventListener('scroll', function () {
+      if (!parallaxTicking) {
+        window.requestAnimationFrame(updateParallax);
+        parallaxTicking = true;
+      }
+    }, { passive: true });
+  }
+
+  /* Hero photo slideshow: crossfade every 10s, paused while tab is hidden,
+     static on the first (Bohnice) slide when reduced motion is set */
+  var heroSlides = document.querySelectorAll('.hero-photo-card .slide');
+  if (heroSlides.length > 1 && !prefersReducedMotion) {
+    var currentSlide = 0;
+    var slideTimer = null;
+    var advanceSlide = function () {
+      heroSlides[currentSlide].classList.remove('is-active');
+      currentSlide = (currentSlide + 1) % heroSlides.length;
+      heroSlides[currentSlide].classList.add('is-active');
+    };
+    var startSlideshow = function () {
+      if (!slideTimer) {
+        slideTimer = window.setInterval(advanceSlide, 10000);
+      }
+    };
+    var stopSlideshow = function () {
+      if (slideTimer) {
+        window.clearInterval(slideTimer);
+        slideTimer = null;
+      }
+    };
+    startSlideshow();
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        stopSlideshow();
+      } else {
+        startSlideshow();
+      }
+    });
+  }
+
+  /* Header shrink on scroll */
+  var header = document.getElementById('siteHeader');
+  function onScroll() {
+    if (window.scrollY > 50) {
+      header.classList.add('is-scrolled');
+    } else {
+      header.classList.remove('is-scrolled');
+    }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* Hamburger / mobile nav */
+  var hamburgerBtn = document.getElementById('hamburgerBtn');
+  var mobileNav = document.getElementById('mobileNav');
+  hamburgerBtn.addEventListener('click', function () {
+    var isOpen = hamburgerBtn.getAttribute('aria-expanded') === 'true';
+    hamburgerBtn.setAttribute('aria-expanded', String(!isOpen));
+    if (isOpen) {
+      mobileNav.setAttribute('hidden', '');
+    } else {
+      mobileNav.removeAttribute('hidden');
+    }
+  });
+  mobileNav.addEventListener('click', function (event) {
+    if (event.target.tagName === 'A') {
+      hamburgerBtn.setAttribute('aria-expanded', 'false');
+      mobileNav.setAttribute('hidden', '');
+    }
+  });
+
+  /* Reveal on scroll */
+  var revealEls = document.querySelectorAll('.reveal');
+  if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+    revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+  } else {
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach(function (el) { revealObserver.observe(el); });
+  }
+
+  /* Count-up stat */
+  var countEl = document.querySelector('[data-count-to]');
+  if (countEl) {
+    var target = parseInt(countEl.getAttribute('data-count-to'), 10) || 0;
+    var animateCount = function () {
+      if (prefersReducedMotion) {
+        countEl.textContent = String(target) + '+';
+        return;
+      }
+      var duration = 1400;
+      var start = null;
+      function step(timestamp) {
+        if (start === null) start = timestamp;
+        var progress = Math.min((timestamp - start) / duration, 1);
+        var value = Math.floor(progress * target);
+        countEl.textContent = String(value) + '+';
+        if (progress < 1) {
+          window.requestAnimationFrame(step);
+        } else {
+          countEl.textContent = String(target) + '+';
+        }
+      }
+      window.requestAnimationFrame(step);
+    };
+    /* Roll the numbers in sync with the hero entrance, not while the badge is
+       still hidden behind the curtain. */
+    onEntrance(animateCount);
+  }
+
+  /* Branch filter */
+  var filterButtons = document.querySelectorAll('.filter-btn');
+  var branchCards = document.querySelectorAll('.branch-card');
+  filterButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      filterButtons.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+      btn.setAttribute('aria-pressed', 'true');
+      var filter = btn.getAttribute('data-filter');
+      branchCards.forEach(function (card) {
+        var categories = (card.getAttribute('data-categories') || '').split(' ');
+        var show = filter === 'all' || categories.indexOf(filter) !== -1;
+        card.classList.toggle('is-hidden', !show);
+      });
+    });
+  });
+
+  /* Kdo jsme: photo carousel (wide-screen only, via CSS breakpoint) */
+  var kdoJsmePhotos = [
+    { label: 'Foto: atmosféra na tréninku' },
+    { label: 'Foto: parta po tréninku' },
+    { label: 'Foto: detail vybavení' },
+    { label: 'Foto: vstup přes appku' }
+  ];
+  var carouselTrack = document.getElementById('photoCarouselTrack');
+  var carouselPrevBtn = document.getElementById('carouselPrevBtn');
+  var carouselNextBtn = document.getElementById('carouselNextBtn');
+  var carouselDots = document.getElementById('carouselDots');
+  var carouselRoot = document.getElementById('aboutPhotoCarousel');
+  if (carouselTrack && carouselPrevBtn && carouselNextBtn && carouselDots && carouselRoot) {
+    var pairCount = Math.ceil(kdoJsmePhotos.length / 2);
+    var currentPair = 0;
+
+    var renderTrack = function () {
+      while (carouselTrack.firstChild) {
+        carouselTrack.removeChild(carouselTrack.firstChild);
+      }
+      var start = currentPair * 2;
+      for (var i = 0; i < 2; i++) {
+        var photo = kdoJsmePhotos[start + i];
+        if (!photo) continue;
+        var card = document.createElement('div');
+        card.className = 'about-photo';
+        card.setAttribute('role', 'img');
+        card.setAttribute('aria-label', photo.label);
+        card.textContent = photo.label;
+        carouselTrack.appendChild(card);
+      }
+    };
+
+    var renderDots = function () {
+      while (carouselDots.firstChild) {
+        carouselDots.removeChild(carouselDots.firstChild);
+      }
+      var makeDotHandler = function (index) {
+        return function () { goToPair(index); };
+      };
+      for (var i = 0; i < pairCount; i++) {
+        var dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'carousel-dot';
+        dot.setAttribute('aria-label', 'Zobrazit fotky ' + (i + 1) + ' z ' + pairCount);
+        dot.setAttribute('aria-current', String(i === currentPair));
+        dot.addEventListener('click', makeDotHandler(i));
+        carouselDots.appendChild(dot);
+      }
+    };
+
+    var goToPair = function (nextPair, direction) {
+      if (nextPair === currentPair) return;
+      var dir = direction || (nextPair > currentPair ? 1 : -1);
+      currentPair = nextPair;
+      renderDots();
+      if (prefersReducedMotion) {
+        renderTrack();
+        return;
+      }
+      carouselTrack.style.setProperty('--carousel-shift', dir > 0 ? '12px' : '-12px');
+      carouselTrack.classList.add('is-fading');
+      window.setTimeout(function () {
+        renderTrack();
+        carouselTrack.classList.remove('is-fading');
+      }, 250);
+    };
+
+    carouselPrevBtn.addEventListener('click', function () {
+      goToPair((currentPair - 1 + pairCount) % pairCount, -1);
+    });
+    carouselNextBtn.addEventListener('click', function () {
+      goToPair((currentPair + 1) % pairCount, 1);
+    });
+    carouselRoot.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        carouselPrevBtn.click();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        carouselNextBtn.click();
+      }
+    });
+
+    renderTrack();
+    renderDots();
+  }
+
+  /* Cookie consent */
+  var cookieBanner = document.getElementById('cookieBanner');
+  var cookieAcceptBtn = document.getElementById('cookieAcceptBtn');
+  var cookieDeclineBtn = document.getElementById('cookieDeclineBtn');
+  var cookieSettingsBtn = document.getElementById('cookieSettingsBtn');
+  var CONSENT_KEY = 'grf_cookie_consent';
+
+  function showCookieBanner() { cookieBanner.removeAttribute('hidden'); }
+  function hideCookieBanner() { cookieBanner.setAttribute('hidden', ''); }
+
+  try {
+    var storedConsent = window.localStorage.getItem(CONSENT_KEY);
+    if (!storedConsent) showCookieBanner();
+  } catch (err) {
+    showCookieBanner();
+  }
+
+  cookieAcceptBtn.addEventListener('click', function () {
+    try { window.localStorage.setItem(CONSENT_KEY, 'accepted'); } catch (err) {}
+    hideCookieBanner();
+  });
+  cookieDeclineBtn.addEventListener('click', function () {
+    try { window.localStorage.setItem(CONSENT_KEY, 'declined'); } catch (err) {}
+    hideCookieBanner();
+  });
+  cookieSettingsBtn.addEventListener('click', function () {
+    showCookieBanner();
+  });
+})();
+</script>
+</body>
+</html>
